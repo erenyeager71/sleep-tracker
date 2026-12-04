@@ -1,0 +1,35 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android project
+        run: |
+          flutter create --platforms=android --project-name sleep_tracker "$RUNNER_TEMP/sleep_tracker"
+          cp lib/main.dart "$RUNNER_TEMP/sleep_tracker/lib/main.dart"
+          rm "$RUNNER_TEMP/sleep_tracker/test/widget_test.dart"
+      - name: Check and build
+        run: |
+          cd "$RUNNER_TEMP/sleep_tracker"
+          flutter analyze
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/sleep-tracker.apk"
+          unzip -tq "$GITHUB_WORKSPACE/sleep-tracker.apk"
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" sleep-tracker.apk --target "$GITHUB_SHA" --title "Sleep Tracker Android APK" --notes "Android build of the Sleep Tracker assignment."
