@@ -17,6 +17,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.35.7'
       - name: Generate Android project
         run: |
           flutter create --platforms=android --project-name sleep_tracker "$RUNNER_TEMP/sleep_tracker"
